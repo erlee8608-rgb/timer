@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>타임마스터 - 프리미엄 타이머 & 스톱워치</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter (기본 텍스트) 및 Orbitron (디지털 숫자용) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #0f0f23;
+            color: #f1f3f5;
+            overflow-x: hidden;
+        }
+
+        .digital-font {
+            font-family: 'Orbitron', monospace;
+            letter-spacing: -0.05em;
+        }
+
+        /* 프리미엄 네온 글로우 효과 */
+        .glow-accent {
+            text-shadow: 0 0 15px rgba(116, 143, 252, 0.6);
+        }
+        
+        .glow-border {
+            box-shadow: 0 0 20px rgba(116, 143, 252, 0.15);
+        }
+
+        .glow-button {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glow-button:hover {
+            box-shadow: 0 0 20px rgba(116, 143, 252, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .glow-button:active {
+            transform: translateY(1px);
+        }
+
+        /* Glassmorphism 카드 스타일 */
+        .glass-panel {
+            background: rgba(25, 25, 48, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(116, 143, 252, 0.15);
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 15, 35, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(116, 143, 252, 0.4);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(116, 143, 252, 0.6);
+        }
+
+        /* 원형 프로그레스 트랜지션 */
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.05s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* 탭 액티브 효과 */
+        .active-tab {
+            background: rgba(116, 143, 252, 0.15);
+            border-bottom: 2px solid #748ffc;
+            color: #748ffc;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-6 md:p-8 antialiased">
+
+    <!-- 메인 컨테이너 -->
+    <main class="w-full max-w-lg mx-auto flex-1 flex flex-col justify-center py-6">
+        
+        <!-- 타이틀 & 로고 -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center justify-center space-x-2 bg-slate-900/40 px-4 py-1.5 rounded-full border border-slate-800/80 mb-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#748ffc] animate-pulse"></span>
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">TimeMaster OS</span>
+            </div>
+            <h1 class="text-3xl font-extrabold tracking-tight text-white drop-shadow-md">
+                타임마스터 <span class="text-[#748ffc]">PRO</span>
+            </h1>
+            <p class="text-sm text-slate-400 mt-1">정밀한 스톱워치와 강력한 타이머의 결합</p>
+        </header>
+
+        <!-- 탭 네비게이션 -->
+        <div class="grid grid-cols-2 gap-2 p-1.5 glass-panel rounded-2xl mb-6">
+            <button id="tab-stopwatch-btn" class="active-tab py-3.5 text-sm font-semibold rounded-xl flex items-center justify-center space-x-2 transition-all duration-300">
+                <i class="fa-solid fa-stopwatch text-base"></i>
+                <span>스톱워치</span>
+            </button>
+            <button id="tab-timer-btn" class="py-3.5 text-sm font-semibold rounded-xl text-slate-400 hover:text-white flex items-center justify-center space-x-2 transition-all duration-300">
+                <i class="fa-solid fa-hourglass-half text-base"></i>
+                <span>타이머</span>
+            </button>
+        </div>
+
+        <!-- 스톱워치 뷰 -->
+        <section id="stopwatch-view" class="space-y-6">
+            <!-- 시각 디스플레이 및 프로그레스 링 -->
+            <div class="glass-panel rounded-3xl p-8 flex flex-col items-center justify-center relative glow-border">
+                <div class="relative w-64 h-64 flex items-center justify-center">
+                    <!-- SVG 원형 프로그레스 바 -->
+                    <svg class="w-full h-full transform -rotate-90">
+                        <!-- 백그라운드 원 -->
+                        <circle class="text-slate-800" stroke-width="6" stroke="currentColor" fill="transparent" r="115" cx="128" cy="128" />
+                        <!-- 액티브 원형 인디케이터 -->
+                        <circle id="stopwatch-progress" class="progress-ring-circle text-[#748ffc] drop-shadow-[0_0_8px_rgba(116,143,252,0.6)]" stroke-width="8" stroke-dasharray="722.5" stroke-dashoffset="722.5" stroke-linecap="round" stroke="currentColor" fill="transparent" r="115" cx="128" cy="128" />
+                    </svg>
+                    <!-- 중앙 시간 텍스트 -->
+                    <div class="absolute flex flex-col items-center justify-center text-center">
+                        <div id="stopwatch-display" class="digital-font text-4xl sm:text-5xl font-bold tracking-tight glow-accent text-white">
+                            00:00<span class="text-2xl sm:text-3xl text-indigo-300/80">.00</span>
+                        </div>
+                        <span class="text-xs uppercase text-slate-400 tracking-wider mt-2" id="stopwatch-status-label">대기 중</span>
+                    </div>
+                </div>
+
+                <!-- 조작 버튼 셋 -->
+                <div class="grid grid-cols-3 gap-3 w-full mt-8">
+                    <button id="stopwatch-lap-btn" disabled class="py-3 px-4 rounded-2xl bg-slate-800/40 hover:bg-slate-800/80 disabled:opacity-40 disabled:hover:bg-slate-800/40 text-slate-300 font-semibold text-sm transition-all duration-200 border border-slate-700/50 flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-flag text-xs"></i>
+                        <span>랩 기록</span>
+                    </button>
+                    <button id="stopwatch-start-btn" class="py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all duration-200 glow-button flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-play text-xs"></i>
+                        <span id="stopwatch-start-text">시작</span>
+                    </button>
+                    <button id="stopwatch-reset-btn" class="py-3 px-4 rounded-2xl bg-slate-800/40 hover:bg-slate-800/80 text-slate-300 font-semibold text-sm transition-all duration-200 border border-slate-700/50 flex items-center justify-center space-x-1.5">
+                        <i class="fa-solid fa-rotate-right text-xs"></i>
+                        <span>초기화</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 랩 기록 히스토리 섹션 -->
+            <div class="glass-panel rounded-3xl p-6 flex flex-col h-64 overflow-hidden">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-list-ol text-[#748ffc]"></i>
+                        <h3 class="font-bold text-base text-white">랩 기록</h3>
+                        <span id="lap-count-badge" class="bg-indigo-950 text-indigo-300 px-2.5 py-0.5 rounded-full text-xs font-semibold border border-indigo-800/60">0</span>
+                    </div>
+                    <button id="lap-clear-all-btn" class="text-xs text-slate-500 hover:text-rose-400 transition-colors duration-200 flex items-center space-x-1">
+                        <i class="fa-regular fa-trash-can"></i>
+                        <span>기록 전체 삭제</span>
+                    </button>
+                </div>
+                <!-- 스크롤 가능한 랩 기록 본체 -->
+                <div id="lap-records-list" class="flex-1 overflow-y-auto space-y-2 pr-1 text-sm text-slate-300">
+                    <!-- 빈 공간 플레이스홀더 -->
+                    <div id="lap-empty-placeholder" class="h-full flex flex-col items-center justify-center text-slate-500 py-10">
+                        <i class="fa-solid fa-stopwatch-20 text-3xl mb-2 opacity-50"></i>
+                        <p class="text-xs">등록된 랩 타임이 없습니다</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 타이머 뷰 (기본 숨김) -->
+        <section id="timer-view" class="space-y-6 hidden">
+            <!-- 타이머 디스플레이 및 프로그레스 링 -->
+            <div class="glass-panel rounded-3xl p-8 flex flex-col items-center justify-center relative glow-border">
+                <div class="relative w-64 h-64 flex items-center justify-center">
+                    <!-- SVG 원형 프로그레스 바 -->
+                    <svg class="w-full h-full transform -rotate-90">
+                        <!-- 백그라운드 원 -->
+                        <circle class="text-slate-800" stroke-width="6" stroke="currentColor" fill="transparent" r="115" cx="128" cy="128" />
+                        <!-- 액티브 원형 인디케이터 (초기값 100%) -->
+                        <circle id="timer-progress" class="progress-ring-circle text-[#748ffc] drop-shadow-[0_0_8px_rgba(116,143,252,0.6)]" stroke-width="8" stroke-dasharray="722.5" stroke-dashoffset="0" stroke-linecap="round" stroke="currentColor" fill="transparent" r="115" cx="128" cy="128" />
+                    </svg>
+                    <!-- 중앙 시간 디스플레이 -->
+                    <div class="absolute flex flex-col items-center justify-center text-center">
+                        <div id="timer-display" class="digital-font text-4xl sm:text-5xl font-bold tracking-tight glow-accent text-white">
+                            00:00:00
+                        </div>
+                        <span class="text-xs uppercase text-slate-400 tracking-wider mt-2 animate-pulse" id="timer-status-label">시간을 설정하세요</span>
+                    </div>
+                </div>
+
+                <!-- 조작 버튼 셋 -->
+                <div class="grid grid-cols-2 gap-3 w-full mt-8">
+                    <button id="timer-start-btn" class="py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all duration-200 glow-button flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-play text-xs"></i>
+                        <span id="timer-start-text">시작</span>
+                    </button>
+                    <button id="timer-reset-btn" class="py-3.5 px-4 rounded-2xl bg-slate-800/40 hover:bg-slate-800/80 text-slate-300 font-semibold text-sm transition-all duration-200 border border-slate-700/50 flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-rotate-right text-xs"></i>
+                        <span>재설정</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 타이머 프리셋 및 커스텀 설정 -->
+            <div class="glass-panel rounded-3xl p-6 space-y-5">
+                <!-- 원클릭 프리셋 -->
+                <div>
+                    <h4 class="text-xs font-bold text-[#748ffc] uppercase tracking-wider mb-3">간편 퀵 프리셋</h4>
+                    <div class="grid grid-cols-5 gap-2">
+                        <button data-time="60" class="preset-btn py-2 px-1 text-xs font-semibold rounded-xl bg-slate-800/50 hover:bg-indigo-950/40 hover:border-[#748ffc] border border-slate-700/50 text-slate-300 hover:text-[#748ffc] transition-all duration-200">1분</button>
+                        <button data-time="180" class="preset-btn py-2 px-1 text-xs font-semibold rounded-xl bg-slate-800/50 hover:bg-indigo-950/40 hover:border-[#748ffc] border border-slate-700/50 text-slate-300 hover:text-[#748ffc] transition-all duration-200">3분</button>
+                        <button data-time="300" class="preset-btn py-2 px-1 text-xs font-semibold rounded-xl bg-slate-800/50 hover:bg-indigo-950/40 hover:border-[#748ffc] border border-slate-700/50 text-slate-300 hover:text-[#748ffc] transition-all duration-200">5분</button>
+                        <button data-time="600" class="preset-btn py-2 px-1 text-xs font-semibold rounded-xl bg-slate-800/50 hover:bg-indigo-950/40 hover:border-[#748ffc] border border-slate-700/50 text-slate-300 hover:text-[#748ffc] transition-all duration-200">10분</button>
+                        <button data-time="1500" class="preset-btn py-2 px-1 text-xs font-semibold rounded-xl bg-slate-800/50 hover:bg-indigo-950/40 hover:border-[#748ffc] border border-slate-700/50 text-indigo-300 border-indigo-900/40 hover:text-[#748ffc] transition-all duration-200 flex flex-col items-center justify-center">
+                            <span>25분</span>
+                            <span class="text-[8px] opacity-70">뽀모도로</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 커스텀 타임 다이얼/입력기 -->
+                <div class="border-t border-slate-800/80 pt-4">
+                    <h4 class="text-xs font-bold text-[#748ffc] uppercase tracking-wider mb-3">커스텀 설정</h4>
+                    <div class="flex items-center justify-between space-x-4 bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800/60">
+                        <!-- 시간(Hour) -->
+                        <div class="flex flex-col items-center flex-1">
+                            <label for="input-hours" class="text-[10px] text-slate-500 font-medium mb-1">시간</label>
+                            <input type="number" id="input-hours" min="0" max="99" value="0" class="w-full text-center bg-transparent border-b border-slate-800 hover:border-slate-700 focus:border-[#748ffc] focus:outline-none text-xl font-semibold text-white digital-font">
+                        </div>
+                        <span class="text-slate-600 text-lg font-bold">:</span>
+                        <!-- 분(Minute) -->
+                        <div class="flex flex-col items-center flex-1">
+                            <label for="input-minutes" class="text-[10px] text-slate-500 font-medium mb-1">분</label>
+                            <input type="number" id="input-minutes" min="0" max="59" value="5" class="w-full text-center bg-transparent border-b border-slate-800 hover:border-slate-700 focus:border-[#748ffc] focus:outline-none text-xl font-semibold text-white digital-font">
+                        </div>
+                        <span class="text-slate-600 text-lg font-bold">:</span>
+                        <!-- 초(Second) -->
+                        <div class="flex flex-col items-center flex-1">
+                            <label for="input-seconds" class="text-[10px] text-slate-500 font-medium mb-1">초</label>
+                            <input type="number" id="input-seconds" min="0" max="59" value="0" class="w-full text-center bg-transparent border-b border-slate-800 hover:border-slate-700 focus:border-[#748ffc] focus:outline-none text-xl font-semibold text-white digital-font">
+                        </div>
+                    </div>
+                    <button id="apply-custom-time-btn" class="w-full mt-3 py-2.5 rounded-xl bg-slate-800 hover:bg-[#748ffc]/10 hover:text-[#748ffc] border border-transparent hover:border-[#748ffc]/30 text-slate-300 font-semibold text-xs transition-all duration-200">
+                        설정시간 적용하기
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 타이머 완료 경보 배너 (디폴트 숨김) -->
+        <div id="alarm-banner" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+            <div class="glass-panel max-w-sm w-full rounded-3xl p-8 text-center border-2 border-[#748ffc]/40 shadow-2xl animate-bounce">
+                <div class="w-16 h-16 bg-[#748ffc]/20 text-[#748ffc] rounded-full flex items-center justify-center mx-auto mb-4 animate-ping">
+                    <i class="fa-solid fa-bell text-2xl"></i>
+                </div>
+                <h3 class="text-2xl font-extrabold text-white mb-2">시간이 만료되었습니다!</h3>
+                <p class="text-sm text-indigo-200/80 mb-6">설정한 타이머 카운트다운이 성공적으로 완료되었습니다.</p>
+                <button id="stop-alarm-btn" class="w-full py-3.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-2xl shadow-lg shadow-rose-950/50 transition-all duration-200 hover:scale-105 active:scale-95">
+                    알림 소리 끄기
+                </button>
+            </div>
+        </div>
+
+        <!-- 커스텀 토스트 알림 메시지 허브 -->
+        <div id="toast-container" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none space-y-2"></div>
+    </main>
+
+    <!-- 푸터 라이선스 및 기능 추가 메타 -->
+    <footer class="text-center py-4 border-t border-slate-950/40 text-[11px] text-slate-500">
+        <div class="flex items-center justify-center space-x-1.5 mb-1 text-slate-400">
+            <i class="fa-solid fa-shield-halved text-[#748ffc]/80"></i>
+            <span>상태 유지: LocalStorage 활성화 완료</span>
+        </div>
+        <p>© 2026 TimeMaster Inc. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // DOM 엘리먼트 바인딩
+        const tabStopwatchBtn = document.getElementById('tab-stopwatch-btn');
+        const tabTimerBtn = document.getElementById('tab-timer-btn');
+        const stopwatchView = document.getElementById('stopwatch-view');
+        const timerView = document.getElementById('timer-view');
+
+        // 스톱워치 인터페이스 요소
+        const stopwatchDisplay = document.getElementById('stopwatch-display');
+        const stopwatchStartBtn = document.getElementById('stopwatch-start-btn');
+        const stopwatchStartText = document.getElementById('stopwatch-start-text');
+        const stopwatchLapBtn = document.getElementById('stopwatch-lap-btn');
+        const stopwatchResetBtn = document.getElementById('stopwatch-reset-btn');
+        const stopwatchProgress = document.getElementById('stopwatch-progress');
+        const stopwatchStatusLabel = document.getElementById('stopwatch-status-label');
+        const lapRecordsList = document.getElementById('lap-records-list');
+        const lapCountBadge = document.getElementById('lap-count-badge');
+        const lapEmptyPlaceholder = document.getElementById('lap-empty-placeholder');
+        const lapClearAllBtn = document.getElementById('lap-clear-all-btn');
+
+        // 타이머 인터페이스 요소
+        const timerDisplay = document.getElementById('timer-display');
+        const timerStartBtn = document.getElementById('timer-start-btn');
+        const timerStartText = document.getElementById('timer-start-text');
+        const timerResetBtn = document.getElementById('timer-reset-btn');
+        const timerProgress = document.getElementById('timer-progress');
+        const timerStatusLabel = document.getElementById('timer-status-label');
+        const inputHours = document.getElementById('input-hours');
+        const inputMinutes = document.getElementById('input-minutes');
+        const inputSeconds = document.getElementById('input-seconds');
+        const applyCustomTimeBtn = document.getElementById('apply-custom-time-btn');
+        const presetButtons = document.querySelectorAll('.preset-btn');
+        const alarmBanner = document.getElementById('alarm-banner');
+        const stopAlarmBtn = document.getElementById('stop-alarm-btn');
+        const toastContainer = document.getElementById('toast-container');
+
+        /* --- 스톱워치 상태 변수 정의 --- */
+        let stopwatchInterval = null;
+        let stopwatchStartTime = 0;
+        let stopwatchElapsedTime = 0;
+        let stopwatchRunning = false;
+        let lapCounter = 1;
+        let laps = [];
+
+        // SVG 둘레 상수 정의 (722.5)
+        const CIRCLE_CIRCUMFERENCE = 722.5;
+
+        // 토스트 알림 발생 도구
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `flex items-center space-x-2 px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-lg transition-all duration-300 transform translate-y-2 opacity-0 glass-panel`;
+            
+            if (type === 'success') {
+                toast.classList.add('border-emerald-500/30', 'text-emerald-400');
+                toast.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>${message}</span>`;
+            } else if (type === 'error') {
+                toast.classList.add('border-rose-500/30', 'text-rose-400');
+                toast.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>${message}</span>`;
+            } else {
+                toast.classList.add('border-[#748ffc]/30', 'text-[#748ffc]');
+                toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${message}</span>`;
+            }
+
+            toastContainer.appendChild(toast);
+            
+            // Fade-in
+            setTimeout(() => {
+                toast.classList.remove('opacity-0', 'translate-y-2');
+            }, 50);
+
+            // Fade-out & Remove
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-8px]');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // 시간 포맷 가공 보조함수 (스톱워치용)
+        function formatStopwatchTime(ms) {
+            let totalSeconds = Math.floor(ms / 1000);
+            let centiseconds = Math.floor((ms % 1000) / 10);
+            let minutes = Math.floor(totalSeconds / 60);
+            let seconds = totalSeconds % 60;
+
+            let mm = String(minutes).padStart(2, '0');
+            let ss = String(seconds).padStart(2, '0');
+            let cc = String(centiseconds).padStart(2, '0');
+
+            return `${mm}:${ss}<span class="text-2xl sm:text-3xl text-indigo-300/80">.${cc}</span>`;
+        }
+
+        // 스톱워치 단순 문자열 포맷터 (디바이스 클립보드 복사 등 정밀 텍스트 파싱용)
+        function formatStopwatchTimeRaw(ms) {
+            let totalSeconds = Math.floor(ms / 1000);
+            let centiseconds = Math.floor((ms % 1000) / 10);
+            let minutes = Math.floor(totalSeconds / 60);
+            let seconds = totalSeconds % 60;
+
+            let mm = String(minutes).padStart(2, '0');
+            let ss = String(seconds).padStart(2, '0');
+            let cc = String(centiseconds).padStart(2, '0');
+
+            return `${mm}:${ss}.${cc}`;
+        }
+
+        /* --- 스톱워치 코어 비즈니스 로직 --- */
+        function updateStopwatch() {
+            const now = performance.now();
+            stopwatchElapsedTime = now - stopwatchStartTime;
+            stopwatchDisplay.innerHTML = formatStopwatchTime(stopwatchElapsedTime);
+
+            // 원형 프로그레스 바 구동 (60초 주기로 한 바퀴 완주하는 애니메이션)
+            const secondsProgress = (stopwatchElapsedTime % 60000) / 60000;
+            const offset = CIRCLE_CIRCUMFERENCE - (secondsProgress * CIRCLE_CIRCUMFERENCE);
+            stopwatchProgress.style.strokeDashoffset = offset;
+        }
+
+        function startStopwatch() {
+            if (stopwatchRunning) return;
+            
+            stopwatchStartTime = performance.now() - stopwatchElapsedTime;
+            stopwatchInterval = setInterval(updateStopwatch, 10); // 10ms 단위 정밀 트리거
+            stopwatchRunning = true;
+            
+            // UI 변경
+            stopwatchStartBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+            stopwatchStartBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+            stopwatchStartText.textContent = "일시정지";
+            stopwatchStartBtn.querySelector('i').className = "fa-solid fa-pause text-xs";
+            
+            stopwatchLapBtn.removeAttribute('disabled');
+            stopwatchStatusLabel.textContent = "구동 중";
+            stopwatchStatusLabel.classList.add('text-indigo-300');
+        }
+
+        function pauseStopwatch() {
+            if (!stopwatchRunning) return;
+            
+            clearInterval(stopwatchInterval);
+            stopwatchRunning = false;
+            
+            // UI 변경
+            stopwatchStartBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+            stopwatchStartBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+            stopwatchStartText.textContent = "계속";
+            stopwatchStartBtn.querySelector('i').className = "fa-solid fa-play text-xs";
+            
+            stopwatchStatusLabel.textContent = "일시정지됨";
+            stopwatchStatusLabel.classList.remove('text-indigo-300');
+        }
+
+        function resetStopwatch() {
+            clearInterval(stopwatchInterval);
+            stopwatchRunning = false;
+            stopwatchElapsedTime = 0;
+            
+            stopwatchDisplay.innerHTML = `00:00<span class="text-2xl sm:text-3xl text-indigo-300/80">.00</span>`;
+            stopwatchProgress.style.strokeDashoffset = CIRCLE_CIRCUMFERENCE;
+            
+            // UI 상태 기본값 변경
+            stopwatchStartBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+            stopwatchStartBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+            stopwatchStartText.textContent = "시작";
+            stopwatchStartBtn.querySelector('i').className = "fa-solid fa-play text-xs";
+            
+            stopwatchLapBtn.setAttribute('disabled', 'true');
+            stopwatchStatusLabel.textContent = "대기 중";
+            stopwatchStatusLabel.classList.remove('text-indigo-300');
+        }
+
+        /* --- 랩 타임 핸들링 및 LocalStorage 데이터 관리 --- */
+        function loadLapsFromStorage() {
+            const savedLaps = localStorage.getItem('timemaster_laps');
+            if (savedLaps) {
+                laps = JSON.parse(savedLaps);
+                lapCounter = laps.length > 0 ? laps[laps.length - 1].num + 1 : 1;
+                renderLaps();
+            }
+        }
+
+        function saveLapsToStorage() {
+            localStorage.setItem('timemaster_laps', JSON.stringify(laps));
+        }
+
+        function addLapRecord() {
+            if (stopwatchElapsedTime === 0) return;
+
+            let prevLapTime = 0;
+            if (laps.length > 0) {
+                prevLapTime = laps[0].elapsed; // 가장 최신 데이터와 연산
+            }
+            
+            // 이전 랩과의 정밀 인터벌 시간 차이 연산
+            const diffTime = stopwatchElapsedTime - prevLapTime;
+
+            const lapRecord = {
+                num: lapCounter++,
+                formatted: formatStopwatchTimeRaw(stopwatchElapsedTime),
+                diffFormatted: formatStopwatchTimeRaw(Math.abs(diffTime)),
+                elapsed: stopwatchElapsedTime,
+                timestamp: new Date().toLocaleTimeString()
+            };
+
+            // 최신 랩이 상단에 가도록 언시프트(unshift) 정렬
+            laps.unshift(lapRecord);
+            saveLapsToStorage();
+            renderLaps();
+            showToast(`랩 ${lapRecord.num} 기록 완료!`, 'info');
+        }
+
+        function renderLaps() {
+            if (laps.length === 0) {
+                lapEmptyPlaceholder.classList.remove('hidden');
+                lapRecordsList.innerHTML = '';
+                lapCountBadge.textContent = '0';
+                lapRecordsList.appendChild(lapEmptyPlaceholder);
+                return;
+            }
+
+            lapEmptyPlaceholder.classList.add('hidden');
+            lapRecordsList.innerHTML = '';
+            lapCountBadge.textContent = laps.length;
+
+            laps.forEach((lap, index) => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-3.5 bg-slate-900/45 hover:bg-slate-900/80 rounded-xl border border-slate-800/80 transition-all duration-200';
+                
+                item.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <span class="font-bold text-xs text-[#748ffc] bg-[#748ffc]/10 px-2.5 py-1 rounded-lg">랩 ${lap.num}</span>
+                        <div class="flex flex-col">
+                            <span class="digital-font text-white font-semibold text-sm tracking-wide">${lap.formatted}</span>
+                            <span class="text-[10px] text-slate-500">기록 시간: ${lap.timestamp}</span>
+                        </div>
+                    </div>
+                    <div class="text-right flex items-center space-x-3">
+                        <span class="text-xs text-indigo-300 font-mono">+${lap.diffFormatted}</span>
+                        <button onclick="deleteSingleLap(${lap.num})" class="text-slate-600 hover:text-rose-400 p-1.5 transition-colors duration-150">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                lapRecordsList.appendChild(item);
+            });
+        }
+
+        // 특정 랩 개별 삭제
+        window.deleteSingleLap = function(lapNum) {
+            laps = laps.filter(lap => lap.num !== lapNum);
+            saveLapsToStorage();
+            renderLaps();
+            showToast('랩 기록이 삭제되었습니다.', 'info');
+        }
+
+        // 모든 랩 전체 소거
+        lapClearAllBtn.addEventListener('click', () => {
+            if (laps.length === 0) return;
+            laps = [];
+            lapCounter = 1;
+            saveLapsToStorage();
+            renderLaps();
+            showToast('모든 랩 기록이 성공적으로 삭제되었습니다.', 'success');
+        });
+
+        /* --- 카운트다운 타이머 비즈니스 로직 --- */
+        let timerInterval = null;
+        let timerTotalSeconds = 300; // 초기 디폴트: 5분 (300초)
+        let timerRemainingSeconds = 300;
+        let timerRunning = false;
+        let audioCtx = null; // 오디오 컨텍스트는 사용자 액션 후 레이지(Lazy) 초기화
+
+        // 시간 포맷 가공 보조함수 (타이머 디스플레이용)
+        function formatTimerTime(totalSec) {
+            let hrs = Math.floor(totalSec / 3600);
+            let mins = Math.floor((totalSec % 3600) / 60);
+            let secs = totalSec % 60;
+
+            let hh = String(hrs).padStart(2, '0');
+            let mm = String(mins).padStart(2, '0');
+            let ss = String(secs).padStart(2, '0');
+
+            return `${hh}:${mm}:${ss}`;
+        }
+
+        // 타이머 UI 화면 드로잉 싱크로나이즈
+        function updateTimerDisplay() {
+            timerDisplay.textContent = formatTimerTime(timerRemainingSeconds);
+
+            // 원형 프로그레스 계산: 남은 시간에 따라 프로그레스바 소멸 형태
+            if (timerTotalSeconds > 0) {
+                const percent = timerRemainingSeconds / timerTotalSeconds;
+                const offset = CIRCLE_CIRCUMFERENCE - (percent * CIRCLE_CIRCUMFERENCE);
+                timerProgress.style.strokeDashoffset = offset;
+            } else {
+                timerProgress.style.strokeDashoffset = CIRCLE_CIRCUMFERENCE;
+            }
+        }
+
+        // Web Audio API 기반 고급 알람 차임 연출
+        function playChimeAlarm() {
+            try {
+                // 오디오 콘텍스트 생성
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                // 고급 듀얼 링 차임 재생 (반복 스케줄)
+                let soundCount = 0;
+                const playBeep = () => {
+                    if (!timerRunning && alarmBanner.classList.contains('hidden')) return; // 중단되면 사운드 루프 정지
+                    
+                    const time = audioCtx.currentTime;
+                    
+                    // 주 주파수 1 (C5)
+                    const osc1 = audioCtx.createOscillator();
+                    const gain1 = audioCtx.createGain();
+                    osc1.type = 'sine';
+                    osc1.frequency.setValueAtTime(523.25, time);
+                    gain1.gain.setValueAtTime(0.3, time);
+                    gain1.gain.exponentialRampToValueAtTime(0.001, time + 0.8);
+                    
+                    // 주 주파수 2 (E5) - 아름다운 화음 조합
+                    const osc2 = audioCtx.createOscillator();
+                    const gain2 = audioCtx.createGain();
+                    osc2.type = 'triangle';
+                    osc2.frequency.setValueAtTime(659.25, time);
+                    gain2.gain.setValueAtTime(0.15, time);
+                    gain2.gain.exponentialRampToValueAtTime(0.001, time + 0.8);
+
+                    osc1.connect(gain1);
+                    gain1.connect(audioCtx.destination);
+                    
+                    osc2.connect(gain2);
+                    gain2.connect(audioCtx.destination);
+
+                    osc1.start(time);
+                    osc1.stop(time + 0.8);
+                    osc2.start(time);
+                    osc2.stop(time + 0.8);
+
+                    soundCount++;
+                    if (soundCount < 10) { // 총 10회 주기 반복 재생
+                        setTimeout(playBeep, 1000);
+                    }
+                };
+
+                playBeep();
+            } catch (err) {
+                console.warn("오디오 플레이 백 작동 예외: ", err);
+            }
+        }
+
+        function startTimer() {
+            if (timerRunning) return;
+            if (timerRemainingSeconds <= 0) {
+                showToast("종료 시간 설정이 부적절합니다.", "error");
+                return;
+            }
+
+            // Web Audio 활성화 목적 인터랙션 처리
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            timerRunning = true;
+            timerInterval = setInterval(() => {
+                timerRemainingSeconds--;
+                updateTimerDisplay();
+
+                if (timerRemainingSeconds <= 0) {
+                    stopTimer();
+                    triggerAlarm();
+                }
+            }, 1000);
+
+            // UI 변경
+            timerStartBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+            timerStartBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+            timerStartText.textContent = "일시정지";
+            timerStartBtn.querySelector('i').className = "fa-solid fa-pause text-xs";
+
+            timerStatusLabel.textContent = "카운트다운 진행 중";
+            timerStatusLabel.classList.add('text-indigo-300');
+            disableTimerSettings(true);
+        }
+
+        function stopTimer() {
+            if (!timerRunning) return;
+            clearInterval(timerInterval);
+            timerRunning = false;
+
+            // UI 상태 변경
+            timerStartBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+            timerStartBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+            timerStartText.textContent = "계속";
+            timerStartBtn.querySelector('i').className = "fa-solid fa-play text-xs";
+
+            timerStatusLabel.textContent = "일시정지됨";
+            timerStatusLabel.classList.remove('text-indigo-300');
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            timerRemainingSeconds = timerTotalSeconds;
+            updateTimerDisplay();
+
+            // UI 상태 변경
+            timerStartBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+            timerStartBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+            timerStartText.textContent = "시작";
+            timerStartBtn.querySelector('i').className = "fa-solid fa-play text-xs";
+
+            timerStatusLabel.textContent = "설정이 완료되었습니다";
+            timerStatusLabel.classList.remove('text-indigo-300');
+            disableTimerSettings(false);
+        }
+
+        function disableTimerSettings(isDisabled) {
+            presetButtons.forEach(btn => btn.disabled = isDisabled);
+            inputHours.disabled = isDisabled;
+            inputMinutes.disabled = isDisabled;
+            inputSeconds.disabled = isDisabled;
+            applyCustomTimeBtn.disabled = isDisabled;
+            if (isDisabled) {
+                applyCustomTimeBtn.classList.add('opacity-40');
+            } else {
+                applyCustomTimeBtn.classList.remove('opacity-40');
+            }
+        }
+
+        // 타이머 경보 트리거 작동
+        function triggerAlarm() {
+            alarmBanner.classList.remove('hidden');
+            playChimeAlarm();
+            showToast("타이머가 종료되었습니다!", "success");
+        }
+
+        // 타이머 경보 해제
+        stopAlarmBtn.addEventListener('click', () => {
+            alarmBanner.classList.add('hidden');
+            timerStatusLabel.textContent = "카운트다운이 성공적으로 완수되었습니다";
+            timerStatusLabel.classList.remove('text-indigo-300');
+            disableTimerSettings(false);
+            
+            // 완전 초기 설정 상태로 복원
+            timerRemainingSeconds = timerTotalSeconds;
+            updateTimerDisplay();
+            
+            timerStartBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+            timerStartBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+            timerStartText.textContent = "시작";
+            timerStartBtn.querySelector('i').className = "fa-solid fa-play text-xs";
+        });
+
+        /* --- 프리셋 버튼 핸들러 --- */
+        presetButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (timerRunning) return;
+                const secs = parseInt(btn.getAttribute('data-time'));
+                timerTotalSeconds = secs;
+                timerRemainingSeconds = secs;
+                updateTimerDisplay();
+                timerStatusLabel.textContent = `프리셋 적용 완료: ${formatTimerTime(secs)}`;
+                showToast(`퀵 타이머가 ${Math.floor(secs / 60)}분으로 설정되었습니다.`, 'success');
+            });
+        });
+
+        /* --- 커스텀 시간 적용 버튼 핸들러 --- */
+        applyCustomTimeBtn.addEventListener('click', () => {
+            if (timerRunning) return;
+            const h = parseInt(inputHours.value) || 0;
+            const m = parseInt(inputMinutes.value) || 0;
+            const s = parseInt(inputSeconds.value) || 0;
+
+            const total = (h * 3600) + (m * 60) + s;
+            if (total <= 0) {
+                showToast("1초 이상의 올바른 시간을 지정해주세요.", "error");
+                return;
+            }
+
+            timerTotalSeconds = total;
+            timerRemainingSeconds = total;
+            updateTimerDisplay();
+            timerStatusLabel.textContent = `설정시간 반영 완료`;
+            showToast(`커스텀 타임 ${formatTimerTime(total)} 설정이 완료되었습니다.`, 'success');
+        });
+
+        /* --- 탭 제어 이벤트 리스너 --- */
+        tabStopwatchBtn.addEventListener('click', () => {
+            tabStopwatchBtn.className = "active-tab py-3.5 text-sm font-semibold rounded-xl flex items-center justify-center space-x-2 transition-all duration-300";
+            tabTimerBtn.className = "py-3.5 text-sm font-semibold rounded-xl text-slate-400 hover:text-white flex items-center justify-center space-x-2 transition-all duration-300";
+            
+            stopwatchView.classList.remove('hidden');
+            timerView.classList.add('hidden');
+            showToast("스톱워치 모드로 전향되었습니다.", "info");
+        });
+
+        tabTimerBtn.addEventListener('click', () => {
+            tabTimerBtn.className = "active-tab py-3.5 text-sm font-semibold rounded-xl flex items-center justify-center space-x-2 transition-all duration-300";
+            tabStopwatchBtn.className = "py-3.5 text-sm font-semibold rounded-xl text-slate-400 hover:text-white flex items-center justify-center space-x-2 transition-all duration-300";
+            
+            timerView.classList.remove('hidden');
+            stopwatchView.classList.add('hidden');
+            showToast("타이머 모드로 전향되었습니다.", "info");
+        });
+
+        /* --- 메인 버튼별 매핑 정의 --- */
+        stopwatchStartBtn.addEventListener('click', () => {
+            if (!stopwatchRunning) {
+                startStopwatch();
+            } else {
+                pauseStopwatch();
+            }
+        });
+
+        stopwatchLapBtn.addEventListener('click', addLapRecord);
+        stopwatchResetBtn.addEventListener('click', () => {
+            resetStopwatch();
+            showToast('스톱워치가 초기화되었습니다.', 'info');
+        });
+
+        timerStartBtn.addEventListener('click', () => {
+            if (!timerRunning) {
+                startTimer();
+            } else {
+                stopTimer();
+            }
+        });
+
+        timerResetBtn.addEventListener('click', () => {
+            resetTimer();
+            showToast('타이머가 초기설정 상태로 재지정되었습니다.', 'info');
+        });
+
+        // 모바일 터치 오동작 예방 방지 및 포커스 해제
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                let val = parseInt(e.target.value);
+                if (isNaN(val) || val < 0) e.target.value = 0;
+                
+                // 시간, 분초 별 최대 경계 조건
+                if (e.target.id === 'input-hours' && val > 99) e.target.value = 99;
+                if ((e.target.id === 'input-minutes' || e.target.id === 'input-seconds') && val > 59) {
+                    e.target.value = 59;
+                }
+            });
+        });
+
+        /* --- 런타임 시작 진입점 초기화 작업 --- */
+        window.onload = function () {
+            loadLapsFromStorage();
+            updateTimerDisplay();
+        };
+    </script>
+</body>
+</html>
